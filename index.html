@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>P-List | Freelancer Rates</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root {
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --text: #111;
+  --accent: #2563eb;
+}
+
+.dark {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f8fafc;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 20px;
+}
+
+header {
+  max-width: 1100px;
+  margin: auto;
+  text-align: center;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 15px 0;
+}
+
+input, select, button {
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+}
+
+button {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+.grid {
+  max-width: 1100px;
+  margin: 30px auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  padding: 18px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.1);
+  cursor: pointer;
+}
+
+.rate {
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.skill {
+  display: inline-block;
+  background: rgba(0,0,0,.08);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  margin: 4px 4px 0 0;
+}
+
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+#modalContent {
+  background: var(--card);
+  padding: 25px;
+  max-width: 400px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>P-List | Freelancers & Rates</h1>
+  <p>Browse • Compare • Contact</p>
+
+  <div class="controls">
+    <input id="search" placeholder="Search name or skill">
+    <select id="sort">
+      <option value="">Sort by</option>
+      <option value="low">Rate: Low → High</option>
+      <option value="high">Rate: High → Low</option>
+    </select>
+    <button onclick="apply()">Apply</button>
+    <button onclick="toggleDark()">🌙</button>
+    <button onclick="window.open('https://docs.google.com/forms/d/e/1FAIpQLScNbMLBrYxV5ZYInVxB-GrcrI26BZkPv4npv4-W6Ct_iwCeTQ/viewform')">Submit Profile</button>
+  </div>
+</header>
+
+<div class="grid" id="list"></div>
+
+<div id="modal" onclick="this.style.display='none'">
+  <div id="modalContent" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+const SHEET_ID = "1X5x2Em3FhqBRnQcFRNzjLniPY6lFxvbvZ_iHVoFaVEg";
+const SHEET_URL = `https://opensheet.elk.sh/${SHEET_ID}/Sheet1`;
+
+let freelancers = [
+  {Name:"Alex", Title:"Web Dev", Rate:40, Skills:"HTML, CSS, JS", Bio:"Fast websites"},
+  {Name:"Sara", Title:"Designer", Rate:35, Skills:"Branding, UI", Bio:"Clean visuals"},
+  {Name:"Mike", Title:"SEO", Rate:30, Skills:"SEO, Content", Bio:"Rank higher"}
+];
+
+fetch(SHEET_URL)
+  .then(res => res.json())
+  .then(data => freelancers = data)
+  .finally(() => render(freelancers));
+
+function render(data = freelancers) {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  data.forEach(f => {
+    list.innerHTML += `
+      <div class="card" onclick='openProfile(${JSON.stringify(f)})'>
+        <h3>${f.Name}</h3>
+        <p>${f.Title}</p>
+        <p class="rate">$${f.Rate}/hour</p>
+        ${f.Skills.split(",").map(s=>`<span class="skill">${s}</span>`).join("")}
+      </div>`;
+  });
+}
+
+function apply() {
+  const q = document.getElementById("search").value.toLowerCase();
+  let data = freelancers.filter(f =>
+    f.Name.toLowerCase().includes(q) ||
+    f.Skills.toLowerCase().includes(q)
+  );
+  const sortVal = document.getElementById("sort").value;
+  if(sortVal==="low") data.sort((a,b)=>a.Rate-b.Rate);
+  if(sortVal==="high") data.sort((a,b)=>b.Rate-a.Rate);
+  render(data);
+}
+
+function openProfile(f) {
+  const modalContent = document.getElementById("modalContent");
+  modalContent.innerHTML = `
+    <h2>${f.Name}</h2>
+    <p>${f.Title}</p>
+    <p class="rate">$${f.Rate}/hour</p>
+    <p>${f.Bio}</p>
+    <p><b>Skills:</b> ${f.Skills}</p>
+  `;
+  document.getElementById("modal").style.display = "flex";
+}
+
+function toggleDark() {
+  document.body.classList.toggle("dark");
+}
+</script>
+
+</body>
+</html>
